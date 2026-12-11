@@ -192,8 +192,9 @@ class Analyzer(object):
     def _meanings(vi):
         """'container - moi truong dong goi' / 'a; b (c)' -> ['container', 'a', 'b']."""
         out = []
-        for part in re.split(r"[;/]", vi or ""):
-            part = re.sub(r"\(.*?\)", "", part.split(" - ")[0]).strip(" .,:")
+        # Bo ngoac truoc: '(build - test - deploy)' co ' - ' ben trong
+        for part in re.split(r"[;/]", re.sub(r"\(.*?\)", "", vi or "")):
+            part = part.split(" - ")[0].strip(" .,:")
             if part:
                 out.append(part)
         return out

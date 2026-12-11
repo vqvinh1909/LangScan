@@ -76,3 +76,9 @@ def test_pinyin_phrase(rev, query, words):
 def test_pinyin_single_word_is_not_a_phrase(rev, query):
     # Mot tu thi de search_pinyin lo, khong hien them dong "Cau pinyin"
     assert rev.pinyin_phrase(query) == []
+
+
+def test_leftover_char_not_dropped(analyzer):
+    # jieba de 琵琶曲 nguyen mot tu, tu dien chi co 琵琶 -> 曲 truoc day bi mat
+    cards = analyzer.analyze("琵琶曲", force_lang=langs.ZH)[1]
+    assert [c.word for c in cards] == ["琵琶", "曲"]

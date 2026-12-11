@@ -79,3 +79,14 @@ def test_uppercase_abbreviation_not_matched_in_lowercase(analyzer):
     # 'SAT' (ky thi), 'ID', 'ATM' khong duoc gan vao chu thuong trong cau
     cards = analyzer.analyze("I sat down, gave my id at the bank.", force_lang=langs.EN)[1]
     assert not any(c.badge == "Viết tắt" for c in cards)
+
+
+def test_glossary_meaning_has_no_broken_bracket(analyzer):
+    # 'dây chuyền tự động (build - test - deploy)' tung bi cat thanh '... (build'
+    hits = analyzer._glossary_hits("container image promotion pipeline", langs.EN, "vi")
+    assert dict((s, g) for s, g, _d in hits)["pipeline"] == ["dây chuyền tự động"]
+
+
+def test_programming_terms_on_single_word_cards(analyzer):
+    cards = analyzer.analyze("Values, Types, and Operators", force_lang=langs.EN)[1]
+    assert [c.vi[0] for c in cards] == ["[IT] giá trị", "[IT] kiểu; kiểu dữ liệu", "[IT] toán tử"]

@@ -318,3 +318,98 @@ tier 2 support	二线支持			hỗ trợ tuyến 2
 employee onboarding	员工入职			tiếp nhận nhân viên mới (onboarding)
 peripheral device	外围设备			thiết bị ngoại vi
 docking station	扩展坞			đế cắm mở rộng (dock)
+# Lap trinh co ban (toan tu, kieu du lieu, ham, vong lap...)
+operator/operators	运算符			toán tử	+, -, *, ==, &&...
+operand/operands	操作数			toán hạng	giá trị mà toán tử tác động lên
+unary operator	一元运算符			toán tử một ngôi	-x, !x, typeof x
+binary operator	二元运算符			toán tử hai ngôi	a + b
+ternary operator	三元运算符			toán tử ba ngôi	a ? b : c
+arithmetic operator	算术运算符			toán tử số học	
+comparison operator	比较运算符			toán tử so sánh	
+logical operator	逻辑运算符			toán tử logic	&&, ||, !
+assignment operator	赋值运算符			toán tử gán	=, +=
+operator precedence	运算符优先级			thứ tự ưu tiên toán tử	
+value/values	值			giá trị	
+type/types	类型			kiểu; kiểu dữ liệu	
+data type/data types	数据类型			kiểu dữ liệu	
+primitive type	基本类型			kiểu nguyên thủy	số, chuỗi, boolean...
+type conversion/type coercion	类型转换			ép kiểu; chuyển đổi kiểu	
+type casting	强制类型转换			ép kiểu tường minh	
+variable/variables	变量			biến	
+binding/bindings	绑定			ràng buộc (tên gắn với giá trị)	let x = 1
+identifier	标识符			định danh (tên biến, tên hàm)	
+keyword/keywords	关键字			từ khóa	if, for, return...
+reserved word	保留字			từ dành riêng	
+expression/expressions	表达式			biểu thức	
+statement/statements	语句			câu lệnh	
+function/functions	函数			hàm	
+method/methods	方法			phương thức	
+parameter/parameters	参数			tham số (khi khai báo hàm)	
+argument/arguments	实参			đối số (giá trị truyền vào hàm)	
+return value	返回值			giá trị trả về	
+return statement	返回语句			câu lệnh return	
+callback/callbacks	回调函数			hàm gọi lại (callback)	
+closure/closures	闭包			bao đóng (closure)	
+recursive function	递归函数			hàm đệ quy	
+arrow function	箭头函数			hàm mũi tên	() => ...
+anonymous function	匿名函数			hàm ẩn danh	
+higher-order function	高阶函数			hàm bậc cao	
+pure function	纯函数			hàm thuần	
+scope	作用域			phạm vi (của biến)	
+global scope	全局作用域			phạm vi toàn cục	
+local variable	局部变量			biến cục bộ	
+global variable	全局变量			biến toàn cục	
+initialization	初始化			khởi tạo	
+string/strings	字符串			chuỗi (ký tự)	
+template literal	模板字符串			chuỗi mẫu	`Xin chào ${ten}`
+integer/integers	整数			số nguyên	
+floating-point number/float	浮点数			số thực (dấu phẩy động)	
+boolean/booleans	布尔值			kiểu logic (true/false)	
+null	空值			null (giá trị rỗng)	
+undefined	未定义			undefined (chưa xác định)	
+NaN	非数字			NaN (không phải số)	
+array/arrays	数组			mảng	
+tuple	元组			bộ (tuple)	
+key-value pair	键值对			cặp khóa – giá trị	
+hash map/hash table	哈希表			bảng băm	
+linked list	链表			danh sách liên kết	
+object/objects	对象			đối tượng	
+class/classes	类			lớp	
+instance/instances	实例			thể hiện (của lớp)	
+constructor	构造函数			hàm khởi tạo	
+encapsulation	封装			đóng gói	
+polymorphism	多态			đa hình	
+abstraction	抽象			trừu tượng hóa	
+prototype	原型			nguyên mẫu (prototype)	
+functional programming	函数式编程			lập trình hàm	
+loop/loops	循环			vòng lặp	
+for loop	for循环			vòng lặp for	
+while loop	while循环			vòng lặp while	
+infinite loop	无限循环			vòng lặp vô hạn	
+conditional/conditionals	条件语句			câu lệnh điều kiện	
+control flow	控制流			luồng điều khiển	
+break statement	break语句			lệnh thoát vòng lặp (break)	
+exception/exceptions	异常			ngoại lệ	
+error handling	错误处理			xử lý lỗi	
+syntax	语法			cú pháp	
+runtime error	运行时错误			lỗi khi chạy	
+interpreter	解释器			trình thông dịch	
+module/modules	模块			mô-đun	
+modulo/remainder operator	取模			phép chia lấy dư	%
+concatenation	拼接			phép nối (chuỗi)	
+strict equality	严格相等			so sánh bằng nghiêm ngặt	===
+truthy	真值			giá trị được coi là đúng	
+falsy	假值			giá trị được coi là sai	
+short-circuit evaluation	短路求值			đánh giá ngắn mạch	
+asynchronous	异步			bất đồng bộ	
+synchronous	同步			đồng bộ	
+event loop	事件循环			vòng lặp sự kiện	
+event handler	事件处理程序			hàm xử lý sự kiện	
+iterator	迭代器			bộ lặp (iterator)	
+regular expression/regex	正则表达式			biểu thức chính quy	
+immutable	不可变			bất biến (không đổi được)	
+mutable	可变			khả biến (đổi được)	
+memory leak	内存泄漏			rò rỉ bộ nhớ	
+garbage collection	垃圾回收			thu gom rác (bộ nhớ)	
+refactoring	重构			tái cấu trúc mã	
+pseudocode	伪代码			mã giả	

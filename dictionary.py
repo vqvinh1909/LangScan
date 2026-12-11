@@ -316,8 +316,12 @@ def cards(text, dictionary, max_words=25):
     """Tra ca doan -> danh sach langs.Card cho popup ve."""
     import langs
     out = []
-    for w in segment(text, dictionary)[:max_words]:
+    todo = segment(text, dictionary)[:max_words]
+    while todo and len(out) < max_words:
+        w = todo.pop(0)
         key, vi, en = dictionary.lookup_deep(w)
+        if (vi or en) and len(key) < len(w):
+            todo.insert(0, w[len(key):])   # 琵琶曲 chi khop 琵琶 -> tra tiep 曲, dung bo mat
         head = (vi or en)[0] if (vi or en) else None
         lvl = dictionary.hsk_level(key)
         note = ""

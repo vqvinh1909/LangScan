@@ -2,6 +2,9 @@
 
 ## Chưa phát hành
 
+- Sửa tra tiếng Trung bỏ mất chữ: "琵琶曲" chỉ ra thẻ 琵琶, mất chữ 曲 và không có dòng dịch. Phần còn lại của từ không có trong từ điển giờ được tra tiếp thành thẻ riêng.
+- **Thêm 94 thuật ngữ lập trình cơ bản** (Anh · Trung): operator → toán tử, operand, value, type, variable, function, parameter/argument, expression, statement, loop, array, closure, scope... Thẻ từ đơn "Operators" giờ hiện "[IT] toán tử" lên đầu thay vì chỉ "người thợ máy". Bỏ qua các từ đời thường hơn nghĩa lập trình (list, tree, character, library...).
+- Sửa bản dịch AI có dấu mở ngoặc lạc ("dây chuyền tự động (build ảnh container"): bảng thuật ngữ gửi kèm cho AI cắt nghĩa "pipeline" giữa chừng ngoặc.
 - **Thêm 515 từ viết tắt tiếng Anh** (ngành mới **Viết tắt**): văn phòng (ASAP, FYI, EOD, NDA), chat (BTW, IMO, LOL), kinh doanh (KPI, ROI, B2B), công nghệ (PDF, USB, UI/UX, OTP), tổ chức, đơn vị đo, thứ/tháng... Viết tắt chữ HOA chỉ khớp khi chữ gốc cũng viết HOA, nên "it", "us", "id" trong câu thường không bị nhầm. ETA giờ có thêm nghĩa "giờ đến dự kiến".
 - Sửa OCR đọc ngược chữ ngắn: "How to Own an Identity" ra "MOH to Own…", "NOW" ra "MON". Bước tự xoay chữ 180 độ của RapidOCR đoán nhầm nên đã tắt.
 - Bỏ OpenRouter khỏi dịch bằng AI: mô hình miễn phí của nó hay báo quá tải (lỗi 429). Còn Gemini, lỗi hay hết lượt thì sang Groq.
