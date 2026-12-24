@@ -1,6 +1,6 @@
 # LangScan — bôi đen là tra từ: Trung · Nhật · Hàn · Anh
 
-Phiên bản hiện tại: **2.2.0** — xem [CHANGELOG.md](CHANGELOG.md).
+Phiên bản hiện tại: **2.3.0** — xem [CHANGELOG.md](CHANGELOG.md).
 Muốn hiểu app được làm ra thế nào và vì sao: [HUONG_DAN_TAO_APP.md](HUONG_DAN_TAO_APP.md).
 
 > **Chỉ chạy trên Windows 10/11.** Bản cài đặt không cần Python; chạy từ mã nguồn thì cần Python 3.9+. Chưa hỗ trợ macOS và Linux.
@@ -72,7 +72,7 @@ Không thích dòng dịch máy thì mở `langscan.py` sửa `TRANSLATE_VI = Fa
 
 ## Cài đặt nhanh: file cài đặt (không cần Python)
 
-Tải `LangScan-Setup-2.2.0.exe` ở mục Releases, chạy rồi bấm Next. App cài vào `%LOCALAPPDATA%\Programs\LangScan`, không cần quyền admin, đã kèm sẵn từ điển cả 4 thứ tiếng (kể cả tiếng Nhật). Tick "Khởi động cùng Windows" thì Windows hỏi quyền admin một lần để tạo task.
+Tải `LangScan-Setup-2.3.0.exe` ở mục Releases, chạy rồi bấm Next. App cài vào `%LOCALAPPDATA%\Programs\LangScan`, không cần quyền admin, đã kèm sẵn từ điển cả 4 thứ tiếng (kể cả tiếng Nhật). Tick "Khởi động cùng Windows" thì Windows hỏi quyền admin một lần để tạo task.
 
 Windows có thể hiện cảnh báo SmartScreen ("Windows protected your PC") vì file chưa được ký số. Bấm **More info → Run anyway**.
 
@@ -118,7 +118,6 @@ Có **icon chữ V (nền tre xanh) ở khay hệ thống** (góc phải taskbar
 | `Ctrl+Alt+K` | Ép tra tiếng Hàn |
 | `Ctrl+Alt+E` | Ép tra tiếng Anh |
 | **Nhấn đúp `Ctrl`** | **Mở cửa sổ gõ tay để tra từ** (hai chiều) |
-| `Ctrl+Alt+S` | Cũng mở cửa sổ đó — giữ làm đường dự phòng |
 | `Ctrl+Alt+B` | **Dịch rồi dán đè**: đổi chữ đang bôi đen thành bản dịch ngay tại chỗ |
 | `Ctrl+Alt+X` | **Chụp một vùng màn hình rồi đọc chữ** (OCR) |
 | `Ctrl+Alt+Z` | **Chụp lại đúng vùng vừa khoanh** — đọc phụ đề video, game, tài liệu cuộn: chữ đổi nhưng chỗ không đổi |
@@ -129,11 +128,11 @@ Có **icon chữ V (nền tre xanh) ở khay hệ thống** (góc phải taskbar
 
 ## Cửa sổ tra từ hai chiều
 
-Không phải lúc nào cũng có sẵn chữ để bôi đen. **Nhấn phím `Ctrl` hai lần liên tiếp** (kiểu Google Dịch trên máy tính) để mở ô gõ tay — hoặc `Ctrl+Alt+S`, hoặc chuột phải icon khay → "Cua so tra tu".
+Không phải lúc nào cũng có sẵn chữ để bôi đen. **Nhấn phím `Ctrl` hai lần liên tiếp** (kiểu Google Dịch trên máy tính) để mở ô gõ tay, hoặc chuột phải icon khay → "Ô gõ tay để dịch / tra từ".
 
 Nhấn đúp Ctrl **không đụng** vào các thao tác quen thuộc: Ctrl+C rồi Ctrl+V liên tiếp sẽ không làm cửa sổ nhảy ra, vì app chỉ tính khi Ctrl được bấm **một mình**, không kèm phím nào khác. Hai lần bấm phải cách nhau dưới 0,4 giây.
 
-Thấy vướng thì mở `langscan.py` sửa `DOUBLE_CTRL_SEARCH = False`, lúc đó chỉ còn `Ctrl+Alt+S`. Muốn chỉnh độ nhạy thì sửa `DOUBLE_TAP_GAP`. Ngay dưới ô nhập có thanh chọn **ngôn ngữ nguồn ⇄ ngôn ngữ đích**, kiểu Google Dịch:
+Thấy vướng thì mở `langscan.py` sửa `DOUBLE_CTRL_SEARCH = False`, lúc đó mở ô này từ icon khay. Muốn chỉnh độ nhạy thì sửa `DOUBLE_TAP_GAP`. Ngay dưới ô nhập có thanh chọn **ngôn ngữ nguồn ⇄ ngôn ngữ đích**, kiểu Google Dịch:
 
 | Cặp | Gõ vào | Ra |
 |---|---|---|

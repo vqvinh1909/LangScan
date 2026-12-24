@@ -1,6 +1,6 @@
 # Nhật ký thay đổi
 
-## Chưa phát hành
+## 2.3.0 — 2026-12-24
 
 - **Sửa bản dịch bị dính dòng**: đoạn nhiều dòng dịch ra giữ đúng số dòng, kể cả dòng trống. Đoạn dài có nhiều dòng ngắn được gom lại, gọi mạng ít lần hơn. Bản dịch dính dòng đã lưu trước đây được dịch lại.
 - **Dịch rồi dán đè (`Ctrl+Alt+B`)**: đổi chữ đang bôi đen thành bản dịch ngay tại chỗ, giữ xuống dòng và trả lại clipboard cũ. Tiếng Việt dịch sang thứ tiếng chọn trong menu khay (mặc định Anh), thứ tiếng khác dịch sang tiếng Việt.
