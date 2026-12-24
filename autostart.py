@@ -86,6 +86,15 @@ def _elevate(action):
     return is_installed() == want
 
 
+def _settings_command(task):
+    """schtasks tao task voi mac dinh: khong chay khi dung pin, tat khi rut sac,
+    tat sau 3 ngay. App chay ngam ca ngay nen bo ca ba."""
+    return ["powershell", "-NoProfile", "-Command",
+            "Set-ScheduledTask -TaskName '{}' -ErrorAction Stop -Settings "
+            "(New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries "
+            "-DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero))".format(task)]
+
+
 def install():
     """Tao task chay luc dang nhap Windows, quyen thuong."""
     if os.name != "nt":
@@ -102,6 +111,9 @@ def install():
     if r.returncode != 0:
         print("Loi tao task:", (r.stderr or r.stdout).strip())
         return False
+    r = _run(_settings_command(TASK_NAME))
+    if r.returncode != 0:
+        print("[!] Task van bi tat khi dung pin:", (r.stderr or r.stdout).strip())
     print("Da bat khoi dong cung Windows.")
     return True
 

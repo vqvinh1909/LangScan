@@ -44,7 +44,16 @@ _ROMAJI = {
     "ら": "ra", "り": "ri", "る": "ru", "れ": "re", "ろ": "ro",
     "わ": "wa", "を": "wo", "ん": "n",
     "ゃ": "ya", "ゅ": "yu", "ょ": "yo", "っ": "", "ー": "",
-    "ぁ": "a", "ぃ": "i", "ぅ": "u", "ぇ": "e", "ぉ": "o",
+    "ぁ": "a", "ぃ": "i", "ぅ": "u", "ぇ": "e", "ぉ": "o", "ゔ": "vu",
+}
+# Am ghep chi co trong tu muon (ファイル fairu, パーティー paatii)
+_LOAN = {
+    "ふぁ": "fa", "ふぃ": "fi", "ふぇ": "fe", "ふぉ": "fo", "ふゅ": "fyu",
+    "ゔぁ": "va", "ゔぃ": "vi", "ゔぇ": "ve", "ゔぉ": "vo",
+    "てぃ": "ti", "でぃ": "di", "とぅ": "tu", "どぅ": "du", "てゅ": "tyu", "でゅ": "dyu",
+    "うぃ": "wi", "うぇ": "we", "うぉ": "wo", "しぇ": "she", "じぇ": "je", "ちぇ": "che",
+    "つぁ": "tsa", "つぃ": "tsi", "つぇ": "tse", "つぉ": "tso",
+    "くぁ": "kwa", "くぃ": "kwi", "くぇ": "kwe", "くぉ": "kwo", "いぇ": "ye",
 }
 _YOON = {"ゃ": "ya", "ゅ": "yu", "ょ": "yo"}
 RE_KANA_ONLY = re.compile(r"^[぀-ヿー]+$")     # tu chi gom hiragana / katakana
@@ -66,6 +75,10 @@ def to_romaji(kana):
             if nxt_r:
                 out.append(nxt_r[0])
             i += 1
+            continue
+        if ch + nxt in _LOAN:
+            out.append(_LOAN[ch + nxt])
+            i += 2
             continue
         if nxt in _YOON and ch in _ROMAJI:          # am chap: きゃ -> kya
             base = _ROMAJI[ch]

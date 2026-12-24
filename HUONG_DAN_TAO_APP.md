@@ -326,7 +326,7 @@ dịch offline (Argos Translate) — KHÔNG lưu cache
   offline, không bắt người dùng chờ lại.
 - **Không cache bản offline:** để có mạng lại thì câu đó được dịch lại bằng Google (tốt
   hơn). Nếu lưu, bản kém sẽ "dính" mãi.
-- **Chia đoạn dài (`CHUNK = 1500`)** theo câu: URL GET có giới hạn độ dài; cắt giữa câu thì
+- **Chia đoạn dài (`CHUNK = 1000`, mức Bing nhận)** theo câu: URL GET có giới hạn độ dài; cắt giữa câu thì
   dịch sai nghĩa.
 - **Argos Translate chạy bằng CTranslate2 + SentencePiece, không cài PyTorch:** PyTorch
   nặng ~2GB; CTranslate2 chạy được cùng mô hình chỉ với vài chục MB. Trung/Nhật/Hàn → Việt

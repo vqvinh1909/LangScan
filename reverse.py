@@ -18,7 +18,6 @@ import os
 import pickle
 import re
 import sys
-import unicodedata
 
 import langs
 
@@ -31,11 +30,8 @@ MAX_SENSE_LEN = 140
 
 
 def strip_tone(text):
-    """'Ngân Hàng' -> 'ngan hang' (bo dau, ha chu thuong)."""
-    text = (text or "").lower().replace("đ", "d").replace("Đ", "d")
-    text = unicodedata.normalize("NFD", text)
-    text = "".join(ch for ch in text if not unicodedata.combining(ch))
-    return re.sub(r"\s+", " ", text).strip()
+    """Nhu langs.strip_tone, gop them khoang trang."""
+    return " ".join(langs.strip_tone(text).split())
 
 
 # --------------------------------------------------------------- pinyin -----
@@ -79,17 +75,15 @@ class Reverse(object):
 
     def __init__(self, analyzer):
         self.analyzer = analyzer
-        self.last_exact_vi = False   # lan tim vua roi co nghia trung y ca dau khong
         self._zh = None          # [(tu, pinyin, nghia_goc, nghia_da_bo_dau)]
         self._en = None
         self._py = None          # {pinyin_khong_dau: [(tu, pinyin, nghia)]}
 
     # ---- dung chi so (co cache ra dia, lan sau nap trong ~1 giay)
     @staticmethod
-    def _load_cache(path, source_path):
+    def _load_cache(path, *sources):
         try:
-            if (os.path.exists(path) and os.path.exists(source_path)
-                    and os.path.getmtime(path) > os.path.getmtime(source_path)):
+            if all(os.path.getmtime(path) > os.path.getmtime(s) for s in sources):
                 with open(path, "rb") as f:
                     return pickle.load(f)
         except Exception:
@@ -125,7 +119,7 @@ class Reverse(object):
         if self._en is not None:
             return self._en
         import english
-        rows = self._load_cache(CACHE_EN, english.ENVI_PATH)
+        rows = self._load_cache(CACHE_EN, english.ENVI_PATH, english.IT_PATH)
         if rows is None:
             rows = []
             e = self.analyzer.en()
@@ -160,11 +154,6 @@ class Reverse(object):
             self._save_cache(CACHE_PY, idx)
         self._py = idx
         return idx
-
-    def is_exact_pinyin(self, query):
-        """Ca chuoi go vao dung bang pinyin cua mot tu that?"""
-        key = flat_pinyin(query)
-        return len(key) >= 2 and key in self._build_py()
 
     def search_pinyin(self, query, limit=MAX_PER_LANG):
         """Go pinyin (yinhang / yin2hang2 / yín háng) -> tu tieng Trung."""
@@ -306,7 +295,6 @@ class Reverse(object):
             exact_tone = 0 if low.strip() == raw else 1
             hits.append((s, exact_tone, len(sense), word, extra, sense))
         hits.sort(key=lambda h: (h[0], h[1], h[2]))
-        self.last_exact_vi = any(h[1] == 0 for h in hits)
         out, seen = [], set()
         for s, _tone, _len, word, extra, sense in hits:
             if word in seen:
@@ -320,16 +308,13 @@ class Reverse(object):
     def search(self, query, limit=MAX_PER_LANG, only=None):
         """-> danh sach Card. only='zh' hoac 'en' de chi tim mot ben."""
         needle = strip_tone(query)
-        self.last_exact_vi = False
         if len(needle) < 2:
             return []
 
         cards = []
-        exact_any = False
         try:
             zh = (self._search_rows(self._build_zh(), needle, limit, query)
                   if only in (None, "zh") else [])
-            exact_any = exact_any or self.last_exact_vi
         except Exception:
             zh = []
         # Xep lai: tu pho bien (co trong HSK, cap thap) len truoc
@@ -355,7 +340,6 @@ class Reverse(object):
         try:
             en = (self._search_rows(self._build_en(), needle, limit, query)
                   if only in (None, "en") else [])
-            exact_any = exact_any or self.last_exact_vi
         except Exception:
             en = []
         e0 = self.analyzer.en() if en else None
@@ -377,7 +361,6 @@ class Reverse(object):
                 word=word, reading=e.phonetic(word),
                 badge="IT" if extra == "IT" else (lvl or "Anh"),
                 vi=[sense], speak=word, lang=langs.EN))
-        self.last_exact_vi = exact_any
         return cards
 
 

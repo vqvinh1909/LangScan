@@ -14,6 +14,7 @@ import os
 import re
 import sys
 
+from langs import strip_tone
 from paths import DATA_DIR
 
 TERMS_DIR = os.path.join(DATA_DIR, "terms")
@@ -25,13 +26,6 @@ DOMAIN_LABEL = {"it": "IT", "kinhte": "Kinh tế", "ykhoa": "Y khoa",
                 "giaoduc": "Giáo dục", "moitruong": "Môi trường",
                 "camera": "Camera", "truyentranh": "Truyện tranh", "viettat": "Viết tắt"}
 LANG_LABEL = {"en": "Anh", "zh": "Trung", "ja": "Nhật", "ko": "Hàn"}
-
-
-def _strip_tone(text):
-    import unicodedata
-    text = (text or "").lower().replace("đ", "d")
-    text = unicodedata.normalize("NFD", text)
-    return "".join(ch for ch in text if not unicodedata.combining(ch))
 
 
 class Terms(object):
@@ -121,13 +115,13 @@ class Terms(object):
     # ---- tra nguoc tu tieng Viet
     def search_vi(self, query, limit=6):
         """'bảng cân đối kế toán' / 'bang can doi ke toan' -> cac muc khop."""
-        q = _strip_tone(query).strip()
+        q = strip_tone(query).strip()
         if len(q) < 2:
             return []
         exact, part = [], []
         for e in self.entries:
             for meaning in re.split(r"[;/(]", e["vi"]):
-                m = _strip_tone(meaning).strip(" )")
+                m = strip_tone(meaning).strip(" )")
                 if m == q:
                     exact.append(e)
                     break

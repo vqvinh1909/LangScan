@@ -91,3 +91,55 @@ def test_gemini_prefers_fast_lite_model(monkeypatch):
     monkeypatch.setattr(t, "_gemini_call", lambda path, key, body=None, timeout=0: {"models": [
         {"name": "models/" + n, "supportedGenerationMethods": ["generateContent"]} for n in names]})
     assert t.gemini_pick_model("k") == "gemini-3.5-flash-lite"
+
+
+# ---- giu xuong dong
+def _fake_bing(monkeypatch, answer):
+    import io
+    import json
+    sent = []
+
+    class Opener(object):
+        def open(self, url, body, timeout=0):
+            text = translate.urllib.parse.parse_qs(body.decode())["text"][0]
+            sent.append(text)
+            return io.BytesIO(json.dumps(
+                [{"translations": [{"text": answer(text)}]}]).encode("utf-8"))
+    monkeypatch.setattr(translate, "_bing_session", lambda: {
+        "opener": Opener(), "key": "1", "token": "t", "url": "u"})
+    monkeypatch.setattr(translate, "PROVIDERS", (translate._bing, lambda *a: "NGUON SAU"))
+    monkeypatch.setattr(translate, "_offline_until", [0.0])
+    return sent
+
+
+def _swallow_single_breaks(text):              # nhu Bing that
+    return "\n\n".join(p.replace("\n", " ").upper() for p in text.split("\n\n"))
+
+
+def test_bing_keeps_every_line(tmp_cache, monkeypatch):
+    sent = _fake_bing(monkeypatch, _swallow_single_breaks)
+    assert translate.translate("a one.\nb two.\n\nc three.", "en") == "A ONE.\nB TWO.\n\nC THREE."
+    assert len(sent) == 1
+
+
+def test_merged_lines_go_to_next_provider(tmp_cache, monkeypatch):
+    _fake_bing(monkeypatch, lambda text: " ".join(text.split()))
+    assert translate.translate("a.\nb.", "en") == "NGUON SAU"
+    assert translate.translate("a b.", "en") == "a b."
+
+
+def test_old_glued_cache_is_ignored(tmp_cache, monkeypatch):
+    _fake_bing(monkeypatch, _swallow_single_breaks)
+    translate.remember("a.\nb.", "en", "A. B.")
+    assert translate.translate("a.\nb.", "en") == "A.\nB."
+    assert translate.cached("a.\nb.", "en") == "A.\nB."
+
+
+def test_long_text_keeps_lines_with_few_requests(tmp_cache, monkeypatch):
+    sent = _fake_bing(monkeypatch, _swallow_single_breaks)
+    text = "\n".join("line %d is short." % i for i in range(100)) + "\n\n" + "long one here. " * 100
+    out = translate.translate(text, "en")
+    assert out.split("\n")[:2] == ["LINE 0 IS SHORT.", "LINE 1 IS SHORT."]
+    assert out.count("\n") == text.count("\n") and out.upper() == out
+    assert "".join(out.split()) == "".join(text.upper().split())
+    assert len(sent) <= 5 and all(len(s) <= translate.BING_MAX for s in sent)

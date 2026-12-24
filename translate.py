@@ -114,15 +114,30 @@ BING_PAGE = "https://www.bing.com/translator"
 BING_LANG = {"zh": "zh-Hans", "auto": "auto-detect"}
 BING_MAX = 1000          # dai hon thi Bing tu choi -> de nguon sau lo
 BING_HOLD = 1800         # giay dung lai ma truoc khi lay ma moi
+BING_RETRY = 30          # lay ma hong thi nghi bay nhieu giay, dung xep hang cho 8 giay moi the
 _bing_state = {}
+_bing_lock = threading.Lock()
 
 
 def _bing_session():
+    """Ma dung chung cho moi luong: 25 the tu dich cung luc chi tai trang mot lan."""
+    import time
+    with _bing_lock:
+        if time.time() >= _bing_state.get("until", 0):
+            _bing_state.clear()
+            try:
+                _bing_state.update(_bing_fetch(), until=time.time() + BING_HOLD)
+            except Exception:
+                _bing_state["until"] = time.time() + BING_RETRY
+                raise
+        if "token" not in _bing_state:
+            raise RuntimeError("Bing vua loi, tam nghi")
+        return dict(_bing_state)
+
+
+def _bing_fetch():
     import http.cookiejar
     import re
-    import time
-    if _bing_state and time.time() < _bing_state["until"]:
-        return _bing_state
     opener = urllib.request.build_opener(
         urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
     # Bing chi cap ma cho trinh duyet that
@@ -134,33 +149,51 @@ def _bing_session():
     abuse = re.search(r'params_AbusePreventionHelper\s*=\s*\[(\d+),"([^"]+)"', page)
     if not (ig and abuse):
         raise RuntimeError("Bing doi trang, khong lay duoc ma")
-    _bing_state.update(
-        opener=opener, key=abuse.group(1), token=abuse.group(2), until=time.time() + BING_HOLD,
+    return dict(
+        opener=opener, key=abuse.group(1), token=abuse.group(2),
         url="https://www.bing.com/ttranslatev3?isVertical=1&IG={}&IID={}".format(
             ig.group(1), iid.group(1) if iid else "translator.5028"))
-    return _bing_state
+
+
+def _lines(text):
+    return [l.strip() for l in text.split("\n") if l.strip()]
+
+
+def _like(text, lines):
+    """Xep cac dong da dich vao dung cho, giu ca dong trong cua ban goc."""
+    if len(lines) != len(_lines(text)):
+        return "\n".join(lines)
+    todo = iter(lines)
+    return "\n".join(next(todo) if l.strip() else "" for l in text.split("\n"))
 
 
 def _bing(text, src, target="vi"):
-    if len(text) > BING_MAX:
+    lines = _lines(text)
+    sent = "\n\n".join(lines)        # mot dau xuong dong thi Bing hay nuot mat, hai thi giu
+    if len(sent) > BING_MAX:
         return ""
     st = _bing_session()
     body = urllib.parse.urlencode({
         "fromLang": BING_LANG.get(src, src), "to": BING_LANG.get(target, target),
-        "text": text, "token": st["token"], "key": st["key"]}).encode("utf-8")
+        "text": sent, "token": st["token"], "key": st["key"]}).encode("utf-8")
     try:
         data = json.loads(st["opener"].open(st["url"], body, timeout=TIMEOUT)
                           .read().decode("utf-8"))
-        return data[0]["translations"][0]["text"].strip()
+        out = _lines(data[0]["translations"][0]["text"])
     except Exception:
-        _bing_state.clear()          # ma het han / bi chan: lan sau lay ma moi
+        with _bing_lock:             # ma het han / bi chan: lan sau lay ma moi
+            if _bing_state.get("token") == st["token"]:
+                _bing_state.clear()
         raise
+    if len(lines) == 1:
+        return " ".join(out)
+    return _like(text, out) if len(out) == len(lines) else ""    # gop dong: nhuong nguon sau
 
 
 PROVIDERS = (_bing, _google, _google_dict, _mymemory)
 
 
-CHUNK = 1500         # doan dai hon: chia theo cau, dich tung phan roi ghep lai
+CHUNK = BING_MAX     # doan dai hon: chia theo cau, dich tung phan roi ghep lai
 
 
 def _split_long(paragraph, size=CHUNK):
@@ -174,7 +207,9 @@ def _split_long(paragraph, size=CHUNK):
         while len(s) > size:                 # mot cau qua dai: cat o dau phay / cach
             cut = max(s.rfind(", ", 0, size), s.rfind(" ", 0, size), s.rfind("，", 0, size))
             cut = cut + 1 if cut > size // 2 else size
-            parts.append((cur + " " + s[:cut]).strip() if cur else s[:cut].strip())
+            if cur:
+                parts.append(cur)
+            parts.append(s[:cut].strip())
             cur, s = "", s[cut:].strip()
         if cur and len(cur) + 1 + len(s) > size:
             parts.append(cur)
@@ -190,21 +225,24 @@ def _translate_long(text, lang, target):
     """Doan dai (trang tai lieu chup ve): dich tung phan theo cau, giu xuong doan.
     Dia chi dich mien phi gioi han do dai va dich doan qua dai kem hon."""
     cjk = lang in ("zh", "ja", "ko")
-    out_paras = []
-    for para in text.split("\n"):
-        para = para.strip()
-        if not para:
-            continue
+    groups = []                      # dong ngan gom chung mot lan goi cho nhanh
+    for line in _lines(text):
+        if groups and sum(len(l) + 2 for l in groups[-1]) + len(line) <= CHUNK:
+            groups[-1].append(line)
+        else:
+            groups.append([line])
+    done = []
+    for group in groups:
         outs = []
-        for part in _split_long(para):
+        for part in (["\n".join(group)] if len(group) > 1 else _split_long(group[0])):
             o, engine = translate_detail(part, lang, target=target)
             if not o or engine == "offline":
                 # mot phan hong / mat mang giua chung: bao that bai, khong ghep
                 # do va khong luu cache - nguoi goi se dich offline ca doan
                 return ""
             outs.append(o)
-        out_paras.append(("" if (target in ("zh", "ja") and not cjk) else " ").join(outs))
-    out = "\n".join(out_paras)
+        done += _lines(("" if (target in ("zh", "ja") and not cjk) else " ").join(outs))
+    out = _like(text, done)
     if out:
         remember(text, lang, out, target)
     return out
@@ -243,7 +281,8 @@ def translate_detail(text, lang="ja", use_network=True, target="vi"):
     if not text or lang == target:
         return "", ""
     hit = cached(text, lang, target)
-    if hit is not None:
+    # ban luu truoc day co the bi dinh dong: bo qua de dich lai
+    if hit is not None and ("\n" not in text or len(_lines(hit)) == len(_lines(text))):
         return hit, "cache"
     if not use_network:
         return "", ""
@@ -405,7 +444,7 @@ def _ai_prompt(src, target, glossary=()):
     prompt = ("Translate the following text from {src} to {tgt}. Write natural, "
               "fluent {tgt} as a native speaker would, keeping the meaning and tone. "
               "Keep code, keyboard shortcuts, file names, URLs and product names "
-              "unchanged. Output ONLY the translation, with no explanation and no "
+              "unchanged. Keep every line break. Output ONLY the translation, with no explanation and no "
               "quotes.").format(src=LANG_NAMES.get(src, src),
                                 tgt=LANG_NAMES.get(target, target))
     if glossary:

@@ -579,18 +579,13 @@ def _split_glued_vi(word):
     'từcó' -> 'từ có', 'gốithành' -> 'gối thành'. Chi tach khi ca tu KHONG
     phai mot am tiet tieng Viet ma tach duoc thanh 2-3 am tiet hop le."""
     import re
-    import unicodedata
     m = re.match(r"^(\W*)(.*?)(\W*)$", word)
     head, core, tail = m.group(1), m.group(2), m.group(3)
     if len(core) < 4 or not core.isalpha():
         return word
 
-    def plain(s):
-        s = unicodedata.normalize("NFD", s.lower().replace("đ", "d"))
-        return "".join(ch for ch in s if not unicodedata.combining(ch))
-
     def ok(s):
-        return bool(langs.RE_VI_SYLLABLE.match(plain(s)))
+        return bool(langs.RE_VI_SYLLABLE.match(langs.strip_tone(s)))
 
     # chi lam voi chu co dau tieng Viet (khong dung vao tu tieng Anh, ten rieng)
     if ok(core) or not langs.RE_VI.search(core.lower()):
@@ -614,7 +609,7 @@ def _split_glued_vi(word):
             # uu tien manh sau bat dau bang phu am (am tiet that hiem bat dau 'i')
             cands.sort(key=lambda p: (not all(x[:1].isupper() == (k > 0 and x[:1].isupper())
                                               for k, x in enumerate(p)),
-                                      sum(1 for x in p[1:] if plain(x)[:1] in "aeiouy")))
+                                      sum(1 for x in p[1:] if langs.strip_tone(x)[:1] in "aeiouy")))
             parts = cands[0]
             break
     return head + " ".join(parts) + tail if parts else word
@@ -681,12 +676,7 @@ def _merge_latin(tess, rapid):
         khong co dau tieng Viet -> lay ban RapidOCR
       - con lai giu Tesseract (vd 'run_hidden.' vs 'run hidden.ba')."""
     import difflib
-    import unicodedata
-
-    def key(t):
-        t = unicodedata.normalize("NFD", t.lower().replace("đ", "d"))
-        return "".join(ch for ch in t if not unicodedata.combining(ch))
-
+    key = langs.strip_tone
     lines = [l.split() for l in tess.split("\n")]
     toks = [(i, t) for i, l in enumerate(lines) for t in l]
     rtoks = rapid.split()

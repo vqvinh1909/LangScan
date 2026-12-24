@@ -26,9 +26,9 @@ _JUNG = ["a", "ae", "ya", "yae", "eo", "e", "yeo", "ye", "o", "wa", "wae",
 _JONG = ["", "k", "kk", "k", "n", "n", "n", "t", "l", "k", "m", "l", "l",
          "l", "p", "l", "m", "p", "p", "t", "t", "ng", "t", "t", "k", "t",
          "p", "t"]
-_JONG_LINK = ["", "g", "kk", "ks", "n", "nj", "nh", "d", "r", "lg", "lm", "lb",
-              "ls", "lt", "lp", "lh", "m", "b", "bs", "s", "ss", "ng", "j",
-              "ch", "k", "t", "p", "h"]
+_JONG_LINK = ["", "g", "kk", "ks", "n", "nj", "n", "d", "r", "lg", "lm", "lb",
+              "ls", "lt", "lp", "r", "m", "b", "bs", "s", "ss", "ng", "j",
+              "ch", "k", "t", "p", ""]          # ㅎ cam truoc nguyen am: 좋아요 joayo
 
 _HANGUL_START = 0xAC00
 _HANGUL_END = 0xD7A3
@@ -56,13 +56,24 @@ def romanize(text):
             out.append(ch)
             continue
         cho, jung, jong = parts
-        out.append(_CHO[cho] + _JUNG[jung])
+        prev = syls[i - 1][1] if i else None
+        # ㄴㄹ, ㄹㄹ, ㄹㄴ doc thanh ll: 연락 yeollak, 빨리 ppalli, 설날 seollal
+        lateral = prev and (prev[2], cho) in ((4, 5), (8, 5), (8, 2))
+        # ㅎ + ㄱ/ㄷ/ㅈ doc bat hoi: 좋다 jota, 많고 manko
+        aspirated = _ASPIRATED.get(cho) if prev and prev[2] in _H_FINAL else None
+        out.append(("l" if lateral else aspirated or _CHO[cho]) + _JUNG[jung])
         if not jong:
             continue
         nxt = syls[i + 1][1] if i + 1 < len(syls) else None
         # Chu sau bat dau bang ㅇ (chi so 11) = khong co phu am dau -> noi am
         if nxt and nxt[0] == 11:
-            out.append(_JONG_LINK[jong])
+            # ㄷ, ㅌ truoc 이 doc thanh j, ch: 굳이 guji, 같이 gachi
+            out.append({7: "j", 25: "ch"}.get(jong, _JONG_LINK[jong]) if nxt[1] == 20
+                       else _JONG_LINK[jong])
+        elif nxt and jong in _H_FINAL and nxt[0] in _ASPIRATED:
+            out.append(_H_FINAL[jong])
+        elif nxt and jong == 4 and nxt[0] == 5:
+            out.append("l")
         elif nxt and nxt[0] in (2, 6) and _NASAL.get(_JONG[jong]):
             # Dong hoa am mui truoc ㄴ/ㅁ: 합니다 hamnida, 한국말 hangungmal,
             # 있는 inneun (RR viet theo cach doc)
@@ -73,6 +84,8 @@ def romanize(text):
 
 
 _NASAL = {"p": "m", "k": "ng", "t": "n"}
+_H_FINAL = {6: "n", 15: "l", 27: ""}          # ㄶ ㅀ ㅎ
+_ASPIRATED = {0: "k", 3: "t", 12: "ch"}       # ㄱ ㄷ ㅈ
 
 
 # ------------------------------------------------ phien am Latin -> Hangul --

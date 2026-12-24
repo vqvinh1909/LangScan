@@ -8,11 +8,13 @@ data/langscan.log
 data/vi_cache.db
 data/audio/
 data/jamdict.db
+data/jamdict.db.part
 data/argos/
 
 # Kich thuoc popup nguoi dung da keo (luu rieng tung may)
 data/popup.json
 data/snip.json
+data/replace.json
 # Khoa Gemini cua nguoi dung - KHONG dua len git
 data/gemini.json
 

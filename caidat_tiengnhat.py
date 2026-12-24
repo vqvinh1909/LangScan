@@ -87,8 +87,16 @@ def extract_db(tar_path):
         print("    Giai nen {:.0f} MB -> {} (co the mat vai phut)".format(
             member.size / 1e6, DB_PATH))
         src = tar.extractfile(member)
-        with lzma.open(src) as xz, open(DB_PATH, "wb") as out:
-            shutil.copyfileobj(xz, out, length=1024 * 1024)
+        # Ghi file tam roi moi doi ten: bi dong giua chung thi lan sau khong
+        # tuong nham file do dang la da cai xong
+        part = DB_PATH + ".part"
+        try:
+            with lzma.open(src) as xz, open(part, "wb") as out:
+                shutil.copyfileobj(xz, out, length=1024 * 1024)
+            os.replace(part, DB_PATH)
+        finally:
+            if os.path.exists(part):
+                os.remove(part)
 
 
 def verify():

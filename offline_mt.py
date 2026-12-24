@@ -98,6 +98,7 @@ def _translate_pair(text, src, tgt):
     for para in text.split("\n"):
         sents = _sentences(para, src)
         if not sents:
+            out_paras.append("")
             continue
         batch = [sp.encode(s, out_type=str) for s in sents]
         res = tr.translate_batch(batch, beam_size=2, max_decoding_length=256)
@@ -154,6 +155,9 @@ def _safe_extract(zf, dest):
 def download(progress=print, pairs=PAIRS):
     """Tai cac mo hinh con thieu. progress(chuoi) de bao tien do.
     -> (so cap da co, loi hoac '')."""
+    if not runtime_ready():             # khong co thi tai 380MB ve cung vo ich
+        return len(installed()), ("thiếu thư viện, chạy lệnh này trước: "
+                                  "python -m pip install -r requirements.txt")
     try:
         index = {(p.get("from_code"), p.get("to_code")): p for p in _index()}
     except Exception as e:

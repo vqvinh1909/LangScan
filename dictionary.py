@@ -345,20 +345,13 @@ def cards(text, dictionary, max_words=25):
     return out
 
 
-def clean_selection(raw, max_chars=120):
-    """Lay phan tieng Trung tu doan van ban boi den."""
-    if not raw:
-        return ""
-    kept = "".join(ch for ch in raw.strip() if HANZI_RE.match(ch))
-    return kept[:max_chars]
-
-
 # ----------------------------------------------------------------- CLI ------
 def main(argv):
     text = " ".join(argv[1:]) or "学习汉语很有意思"
+    import langs
     d = Dictionary()
     print("Tu dien: {} muc Trung-Viet, {} muc Trung-Anh\n".format(d.size_vi, d.size_en))
-    words = segment(clean_selection(text), d)
+    words = segment(langs.clean(text, langs.ZH), d)
     print("Tach tu:", " / ".join(words), "\n")
     for w in words:
         key, vi, en = d.lookup_deep(w)

@@ -54,6 +54,15 @@ def test_long_latin_forced_korean_does_not_crash(analyzer):
     analyzer.analyze("a" * 5000, force_lang=langs.KO)
 
 
+@pytest.mark.parametrize("text,want", [
+    ("我在银行工作", True), ("I am happy", True), ("The server is down today", True),
+    ("은행에서 일해요", True),
+    ("银行", False), ("studying", False), ("balance sheet", False), ("은행에서", False)])
+def test_sentence_hides_word_cards(analyzer, text, want):
+    lang, cards = route(analyzer, text)[:2]
+    assert langscan.is_sentence(text, lang, cards) is want
+
+
 # ---- lay chu boi den
 @pytest.fixture
 def fake_clip(monkeypatch):

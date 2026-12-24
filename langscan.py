@@ -35,6 +35,7 @@ DOUBLE_CTRL_SEARCH = True
 DOUBLE_TAP_GAP = 0.4                # hai lan nhan cach nhau toi da bao nhieu giay
 HOTKEY_SNIP = "ctrl+alt+x"          # chup mot vung man hinh roi doc chu (OCR)
 HOTKEY_SNIP_AGAIN = "ctrl+alt+z"    # chup lai DUNG vung vua khoanh (phu de, game...)
+HOTKEY_REPLACE = "ctrl+alt+b"       # doi chu dang boi den thanh ban dich, tai cho
 HOTKEY_QUIT = "ctrl+alt+q"
 
 MAX_WORDS = 25          # so tu toi da hien trong 1 lan tra
@@ -84,6 +85,7 @@ AUDIO_DIR = os.path.join(DATA_DIR, "audio")
 LOG_PATH = os.path.join(DATA_DIR, "langscan.log")
 POPUP_PREFS = os.path.join(DATA_DIR, "popup.json")   # kich thuoc popup da keo
 SNIP_PREFS = os.path.join(DATA_DIR, "snip.json")     # vung chup lan truoc
+REPLACE_PREFS = os.path.join(DATA_DIR, "replace.json")   # dan de: dich sang tieng gi
 LOCK_PORT = 50521       # cong cuc bo dung de chan chay 2 ban cung luc
 
 # Tkinter chi duoc dung tu luong chinh. Luong phu (dich online, tra nguoc)
@@ -305,19 +307,52 @@ def _clip_seq():
     return ctypes.windll.user32.GetClipboardSequenceNumber()
 
 
+def _release_keys():
+    """Nha cac phim dang giu cua to hop hotkey truoc khi gui Ctrl+C / Ctrl+V."""
+    import keyboard
+    for k in ("ctrl", "alt", "shift", "d", "c", "j", "k", "e", "s", "x", "b"):
+        try:
+            keyboard.release(k)
+        except Exception:
+            pass
+    time.sleep(0.05)
+
+
+def _clip_put_back(saved):
+    if saved is None:
+        return
+    try:
+        _clip_restore(saved)
+    except Exception as e:
+        print("[!] Khong tra lai duoc clipboard:", e)
+
+
+def _foreground():
+    import ctypes
+    return ctypes.windll.user32.GetForegroundWindow()
+
+
+def paste_text(text):
+    """Dan text vao cho dang boi den roi tra clipboard ve nhu cu."""
+    import keyboard
+    import pyperclip
+    saved = _clip_save()
+    pyperclip.copy(text)
+    _release_keys()
+    keyboard.send("ctrl+v")
+    # shortcut: Windows khong bao luc app dan xong; app cham hon 0.6 giay se dan
+    # nham clipboard cu, tang so nay neu gap
+    time.sleep(0.6)
+    _clip_put_back(saved)
+
+
 def grab_selection():
     """Gia lap Ctrl+C de lay doan dang boi den, roi tra clipboard ve nhu cu."""
     import keyboard
     import pyperclip
 
     saved = _clip_save()
-    # Nha cac phim dang giu cua to hop hotkey truoc khi gui Ctrl+C
-    for k in ("ctrl", "alt", "shift", "d", "c", "j", "k", "e", "s", "x"):
-        try:
-            keyboard.release(k)
-        except Exception:
-            pass
-    time.sleep(0.05)
+    _release_keys()
 
     # So thu tu cua Windows tang khi clipboard doi: khong boi den gi thi clipboard
     # khong bi dung toi. App xoa roi moi ghi nen doc lai vai lan neu con rong.
@@ -340,17 +375,11 @@ def grab_selection():
             break
         time.sleep(0.03)
 
-    if saved is not None:
-        try:
-            _clip_restore(saved)
-        except Exception as e:
-            print("[!] Khong tra lai duoc clipboard:", e)
+    _clip_put_back(saved)
     return text
 
 
 # --------------------------------------------------------------- popup -----
-# Chu co dau / chu d cua tieng Viet -> coi la go tieng Viet
-RE_VI = langs.RE_VI
 _QUOTES = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"'})
 
 
@@ -397,7 +426,9 @@ def route_text(analyzer, raw_text, force_lang, src_pref, max_words=25):
     is_vi = (not force_lang) and (
         src_pref == VI or
         (src_pref in ("auto", langs.EN) and not has_cjk
-         and bool(RE_VI.search(raw_text.lower()))))
+         and langs.is_vietnamese(raw_text)))
+    if not is_vi and not eff_force and not has_cjk and analyzer.marked_pinyin(raw_text):
+        eff_force = langs.ZH
     # Tieng Viet go khong dau / chu OCR mat dau ('toi di hoc', 'ngan hang'):
     # truoc day bi coi la tieng Anh roi dich ra cau vo nghia.
     # 'maybe' ('xin chao', 'ni hao'): van tra nhu pinyin, them muc tieng Viet.
@@ -421,6 +452,16 @@ def route_text(analyzer, raw_text, force_lang, src_pref, max_words=25):
         except Exception:
             text = phrase = ""
     return lang, cards, err, text, phrase, False, vi_plain
+
+
+def is_sentence(text, lang, cards):
+    """Doan nay la cau (chi can ban dich, giau the tung tu) hay la mot tu / mot
+    thuat ngu nguyen cum ('balance sheet' -> the do chinh la cau tra loi)?"""
+    if len(cards) > 1:
+        return True
+    norm = langs.Analyzer._norm_word
+    return (lang not in (langs.ZH, langs.JA) and len(text.split()) >= 2
+            and not any(norm(c.word) == norm(text) for c in cards))
 
 
 def wants_phonetic(py_text, is_vi, src_pref, lang, cards):
@@ -687,8 +728,11 @@ class Popup(object):
                           and len(text.split()) >= 2)
             if TRANSLATE_VI and (len(cards) > 1 or multi_word or self.dst_pref != VI):
                 self._phrase_line(inner, phrase, lang)
-            for i, c in enumerate(cards):
-                self._card_block(inner, c, first=(i == 0))
+            if TRANSLATE_VI and is_sentence(text, lang, cards):
+                self._cards_toggle(inner, cards)
+            else:
+                for i, c in enumerate(cards):
+                    self._card_block(inner, c, first=(i == 0))
 
         if is_vi or want_py or vi_plain == "maybe":
             self._extra_lookup(win, inner, py_text if want_py else text,
@@ -1102,6 +1146,28 @@ class Popup(object):
             ui_call(apply_)
         threading.Thread(target=work, daemon=True).start()
 
+    def _cards_toggle(self, parent, cards):
+        """Nut mo / giau the tung tu. The chi dung khi bam lan dau: the Nhat / Han
+        phai dich qua mang tung tu, khong xem thi khong goi."""
+        box = tk.Frame(parent, bg=BG)
+        closed = "▸ Xem từng từ ({})".format(len(cards))
+
+        def toggle():
+            if box.winfo_manager():
+                box.pack_forget()
+                btn.config(text=closed)
+            else:
+                if not box.winfo_children():
+                    for i, c in enumerate(cards):
+                        self._card_block(box, c, first=(i == 0))
+                box.pack(after=btn, fill="x")
+                btn.config(text="▾ Ẩn từng từ")
+            self._regrow()
+        btn = tk.Button(parent, text=closed, bg=BG, fg=ACCENT, bd=0, cursor="hand2",
+                        activebackground=BG, activeforeground=FG,
+                        font=("Segoe UI", 9), command=toggle)
+        btn.pack(anchor="w", padx=10, pady=(4, 6))
+
     # ---- mot the tu
     def _card_block(self, parent, card, first=False, width=None):
         width = width or self.width
@@ -1137,7 +1203,7 @@ class Popup(object):
         if not card.found:
             if TRANSLATE_VI:
                 lbl = self._sense(block, "...", FG_DIM, 11, width)
-                self._fill_async(lbl, card.speak, card.lang, color=FG, ai=True)
+                self._fill_async(lbl, card.speak, card.lang, color=FG)
             else:
                 tk.Label(block, text="không có trong từ điển", bg=BG, fg=FG_DIM,
                          font=("Segoe UI", 9)).pack(anchor="w")
@@ -1219,12 +1285,8 @@ class Popup(object):
             # phien am di kem ban Google, lam khi can
             if not (ai and target == "vi" and tr.ai_ready()):
                 return
-            try:
-                glossary = [(s, good[0]) for s, good, _d in
-                            self.analyzer._glossary_hits(source, lang, target)]
-            except Exception:
-                glossary = []
-            better, who = tr.translate_ai(source, lang, target, glossary)
+            better, who = tr.translate_ai(source, lang, target,
+                                          self.analyzer.glossary(source, lang, target))
             if not better or better == vi:
                 return
 
@@ -1561,6 +1623,32 @@ DST_CHOICES = ((VI, "Việt"), (langs.ZH, "Trung"), (langs.EN, "Anh"),
 LABEL = dict(SRC_CHOICES)
 
 
+# --------------------------------------------------- dich roi dan de -------
+def replace_direction(analyzer, text, target):
+    """-> (nguon, dich): tieng Viet -> target, thu tieng khac -> tieng Viet.
+    (None, None) neu khong co chu nao dich duoc."""
+    if langs.is_vietnamese(text) or analyzer.vietnamese_plain(text):
+        return VI, target
+    lang = langs.detect(text)
+    return (lang, VI) if lang else (None, None)
+
+
+def translate_for_paste(analyzer, text, src, dst):
+    """Ban dich de dan thay cho text: giu xuong dong va khoang trang hai dau. Co
+    khoa AI thi dung AI truoc (chu nay gui cho nguoi khac doc). '' = khong dich duoc."""
+    core = text.strip()
+    start = text.index(core)
+    plain = core.replace("\r\n", "\n")
+    out = tr.translate_ai(plain, src, dst, analyzer.glossary(plain, src, dst))[0]
+    if not out or out.count("\n") != plain.count("\n"):     # khong co AI, hoac AI gop dong
+        out = analyzer.enforce_terms(plain, src, tr.translate(plain, src, target=dst), dst,
+                                     lambda s: tr.translate(s, src, target=dst))
+    if not out:
+        return ""
+    if "\r\n" in text:
+        out = out.replace("\n", "\r\n")
+    return text[:start] + out + text[start + len(core):]
+
 
 # ------------------------------------------------------- icon khay he thong -
 class Tray(object):
@@ -1598,6 +1686,8 @@ class Tray(object):
             Item("Chụp lại vùng cũ ({})".format(HOTKEY_SNIP_AGAIN.upper()),
                  lambda: self.app.open_snip_again()),
             Menu.SEPARATOR,
+            Item("Dịch rồi dán đè ({}): tiếng Việt sang".format(HOTKEY_REPLACE.upper()),
+                 Menu(*[self._replace_item(k, n) for k, n in DST_CHOICES if k != VI])),
             Item(lambda item: self._offline_label(), lambda: self.app.download_offline(),
                  enabled=lambda item: not self._offline_ready()),
             Item("Dịch câu bằng AI (thử lần lượt từ trên xuống)",
@@ -1609,6 +1699,11 @@ class Tray(object):
             Menu.SEPARATOR,
             Item("Thoát ({})".format(HOTKEY_QUIT.upper()), lambda: self.app.quit()),
         )
+
+    def _replace_item(self, code, name):
+        import pystray
+        return pystray.MenuItem(name, lambda: self.app.set_replace_target(code), radio=True,
+                                checked=lambda item: self.app.replace_target == code)
 
     def _ai_item(self, name):
         import pystray
@@ -1704,7 +1799,87 @@ class App(object):
         self.popup = Popup(self.root, self.analyzer, self.speaker)
         self.snipper = Snipper(self.root, self._snip_done)
         self.q = queue.Queue()
+        self.replace_target = self._load_replace_target()
+        self._replacing = threading.Lock()
+        self._toast_win = None
         self.tray = Tray(self)
+
+    def _say(self, msg):
+        """Bao mot cau bang popup (goi duoc tu bat ky luong nao)."""
+        def show():
+            self.popup.show("")
+            self.popup._message(self.popup._inner, msg)
+        ui_call(show)
+
+    def _toast(self, msg):
+        """Dong chu nho canh con tro, khong cuop focus. msg rong = cat di."""
+        def show():
+            if self._toast_win is not None:
+                self._toast_win.destroy()
+                self._toast_win = None
+            if not msg:
+                return
+            win = self._toast_win = tk.Toplevel(self.root)
+            win.overrideredirect(True)
+            win.attributes("-topmost", True)
+            tk.Label(win, text=msg, bg=ACCENT, fg=BG, font=("Segoe UI", 9),
+                     padx=8, pady=3).pack()
+            x, y = self.root.winfo_pointerxy()
+            win.geometry("+{}+{}".format(x + 14, y + 18))
+        ui_call(show)
+
+    # ---- dich roi dan de
+    @staticmethod
+    def _load_replace_target():
+        try:
+            import json
+            with open(REPLACE_PREFS, encoding="utf-8") as f:
+                code = json.load(f)["target"]
+            return code if code != VI and code in dict(DST_CHOICES) else langs.EN
+        except Exception:
+            return langs.EN
+
+    def set_replace_target(self, code):
+        self.replace_target = code
+        try:
+            import json
+            with open(REPLACE_PREFS, "w", encoding="utf-8") as f:
+                json.dump({"target": code}, f)
+        except Exception as e:
+            print("[!] Khong luu duoc ngon ngu dan de:", e)
+
+    def replace_selection(self):
+        """Doi chu dang boi den thanh ban dich. Chay o luong phu."""
+        if not self._replacing.acquire(blocking=False):
+            return                       # dang dich doan truoc
+        try:
+            self._replace()
+        except Exception as e:
+            print("[!] Loi khi dich roi dan de:", e)
+            self._say("Lỗi khi dịch rồi dán đè: {}".format(e))
+        finally:
+            self._toast("")
+            self._replacing.release()
+
+    def _replace(self):
+        window = _foreground()
+        text = unicodedata.normalize("NFC", grab_selection() or "")
+        src, dst = replace_direction(self.analyzer, text, self.replace_target)
+        if not src:
+            self._say("Chưa bôi đen chữ nào dịch được.")
+            return
+        self._toast("Đang dịch sang tiếng {}...".format(LABEL[dst]))
+        out = translate_for_paste(self.analyzer, text, src, dst)
+        if not out:
+            self._say("Chưa dịch được nên chữ của bạn vẫn giữ nguyên. Kiểm tra mạng rồi thử lại.")
+        elif _foreground() != window:
+            # Dan bay gio la de len chu o cua so khac
+            import pyperclip
+            pyperclip.copy(out)
+            self._say("Bạn đã chuyển cửa sổ nên app không tự dán. Bản dịch đã được chép "
+                      "sẵn, bấm Ctrl+V để dán.")
+        else:
+            paste_text(out)
 
     def open_search(self):
         """Mo cua so go tay - phai chay o luong giao dien."""
@@ -1723,12 +1898,7 @@ class App(object):
         if getattr(self, "_offline_busy", False):
             return
         self._offline_busy = True
-
-        def say(msg):
-            def show():
-                self.popup.show("")
-                self.popup._message(self.popup._inner, msg)
-            ui_call(show)
+        say = self._say
 
         def work():
             import offline_mt
@@ -1737,8 +1907,8 @@ class App(object):
             n, err = offline_mt.download(progress=print)
             self._offline_busy = False
             if err:
-                say("Tải bộ dịch offline chưa xong: {}\nKiểm tra mạng rồi thử lại "
-                    "(chuột phải icon khay → Tải bộ dịch offline).".format(err))
+                say("Tải bộ dịch offline chưa xong: {}\nSửa lỗi trên hoặc kiểm tra mạng rồi "
+                    "thử lại (chuột phải icon khay → Tải bộ dịch offline).".format(err))
             else:
                 say("Đã có bộ dịch offline ({} mô hình). Từ giờ mất mạng thì dòng "
                     "dịch cả câu tự dùng bộ này.".format(n))
@@ -1751,13 +1921,7 @@ class App(object):
 
     def set_ai_key(self, name):
         """Hoi khoa cua mot dich vu AI (menu khay), thu khoa o luong nen roi bao ket qua."""
-        label = tr.AI_LABEL[name]
-
-        def say(msg):
-            def show():
-                self.popup.show("")
-                self.popup._message(self.popup._inner, msg)
-            ui_call(show)
+        label, say = tr.AI_LABEL[name], self._say
 
         def check(key):
             ok, info = tr.ai_check(name, key)
@@ -1856,6 +2020,7 @@ class App(object):
             keyboard.hook(self._double_ctrl.hook)
         bind(HOTKEY_SNIP, self.open_snip)
         bind(HOTKEY_SNIP_AGAIN, self.open_snip_again)
+        bind(HOTKEY_REPLACE, self.replace_selection)
         bind(HOTKEY_QUIT, self.quit)
         self.tray.start()
         start_ui_pump(self.root)
@@ -1870,6 +2035,7 @@ class App(object):
         print("  {}  chup mot vung man hinh roi doc chu (OCR)".format(
             HOTKEY_SNIP.upper()))
         print("  {}  chup lai dung vung vua khoanh".format(HOTKEY_SNIP_AGAIN.upper()))
+        print("  {}  dich chu dang boi den roi dan de tai cho".format(HOTKEY_REPLACE.upper()))
         print("  Khoi dong cung Windows: {}".format(
             "DANG BAT" if autostart.is_installed() else "dang tat"))
         print("  Thoat: {} (hoac chuot phai vao icon khay)".format(HOTKEY_QUIT.upper()))

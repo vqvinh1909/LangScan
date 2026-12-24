@@ -4,6 +4,9 @@ gTTS>=2.5.0
 pygame>=2.5.0
 pystray>=0.19.5
 pillow>=10.0.0
+# Dich offline khi mat mang (mo hinh tai sau qua menu khay)
+ctranslate2>=4.0
+sentencepiece>=0.2.0
 # OCR bang bo co san cua Windows (chi cai duoc tren Windows)
 winrt-Windows.Media.Ocr>=3.0; sys_platform == 'win32'
 winrt-Windows.Globalization>=3.0; sys_platform == 'win32'

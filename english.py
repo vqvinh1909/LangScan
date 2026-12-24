@@ -24,7 +24,7 @@ CEFR_PATH = os.path.join(DATA_DIR, "cefr.json")
 IT_PATH = os.path.join(DATA_DIR, "it_terms.tsv")
 MAX_PHRASE = 3          # cum thuat ngu dai nhat, vd "infrastructure as code"
 
-WORD_RE = re.compile(r"[A-Za-z][A-Za-z'\-]*")
+WORD_RE = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'\-]*")     # ca 'café', 'fiancé'
 
 # Tu chuc nang - boi den ca cau thi bo qua cho do roi mat.
 # (Boi den dung mot tu trong so nay thi van tra binh thuong.)

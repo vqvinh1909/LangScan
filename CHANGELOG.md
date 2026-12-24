@@ -2,6 +2,16 @@
 
 ## Chưa phát hành
 
+- **Sửa bản dịch bị dính dòng**: đoạn nhiều dòng dịch ra giữ đúng số dòng, kể cả dòng trống. Đoạn dài có nhiều dòng ngắn được gom lại, gọi mạng ít lần hơn. Bản dịch dính dòng đã lưu trước đây được dịch lại.
+- **Dịch rồi dán đè (`Ctrl+Alt+B`)**: đổi chữ đang bôi đen thành bản dịch ngay tại chỗ, giữ xuống dòng và trả lại clipboard cũ. Tiếng Việt dịch sang thứ tiếng chọn trong menu khay (mặc định Anh), thứ tiếng khác dịch sang tiếng Việt.
+- **Popup gọn khi dịch câu**: chỉ hiện bản dịch, thẻ từng từ nằm sau nút "Xem từng từ". Câu Nhật / Hàn nhờ vậy không còn gọi mạng cho từng từ. Tra một từ hoặc một thuật ngữ thì vẫn hiện thẻ ngay.
+- **Sửa chữ có dấu bị nhận nhầm là tiếng Việt**: "Pokémon", "I met her at a café" giờ tra như tiếng Anh, pinyin có dấu ("yín háng", "wǒ shì xuéshēng") tra như pinyin.
+- **Khởi động cùng Windows chạy cả khi dùng pin** và không còn bị Windows tắt sau 3 ngày. Máy đã bật trước đây: tắt rồi bật lại trong menu icon khay để áp dụng.
+- Sửa romaji của từ mượn (ファイル → fairu, ヴァイオリン → vaiorin) và phiên âm Hàn (좋아요 → joayo, 좋다 → jota, 연락 → yeollak, 같이 → gachi).
+- Dịch câu: đoạn dài không còn bỏ qua Bing; tra nhiều từ cùng lúc chỉ tải trang Bing một lần; câu có hơn 10 thuật ngữ không còn bị chèn nhầm nghĩa; tên kiểu "System.IO" không bị chèn dấu cách.
+- Từ lẻ không có trong từ điển chỉ dịch máy, không gọi thêm AI. README nói rõ từ nào được gửi ra ngoài.
+- Cài từ điển tiếng Nhật bị ngắt giữa chừng thì chạy lại được. Bộ dịch offline kiểm tra đủ thư viện trước khi tải; `requirements.txt` có thêm `ctranslate2`, `sentencepiece`.
+- Sửa `it_terms.tsv` thì chỉ mục tra ngược tự dựng lại.
 - Sửa tra tiếng Trung bỏ mất chữ: "琵琶曲" chỉ ra thẻ 琵琶, mất chữ 曲 và không có dòng dịch. Phần còn lại của từ không có trong từ điển giờ được tra tiếp thành thẻ riêng.
 - **Thêm 94 thuật ngữ lập trình cơ bản** (Anh · Trung): operator → toán tử, operand, value, type, variable, function, parameter/argument, expression, statement, loop, array, closure, scope... Thẻ từ đơn "Operators" giờ hiện "[IT] toán tử" lên đầu thay vì chỉ "người thợ máy". Bỏ qua các từ đời thường hơn nghĩa lập trình (list, tree, character, library...).
 - Sửa bản dịch AI có dấu mở ngoặc lạc ("dây chuyền tự động (build ảnh container"): bảng thuật ngữ gửi kèm cho AI cắt nghĩa "pipeline" giữa chừng ngoặc.

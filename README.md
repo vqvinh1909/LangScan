@@ -119,6 +119,7 @@ Có **icon chữ V (nền tre xanh) ở khay hệ thống** (góc phải taskbar
 | `Ctrl+Alt+E` | Ép tra tiếng Anh |
 | **Nhấn đúp `Ctrl`** | **Mở cửa sổ gõ tay để tra từ** (hai chiều) |
 | `Ctrl+Alt+S` | Cũng mở cửa sổ đó — giữ làm đường dự phòng |
+| `Ctrl+Alt+B` | **Dịch rồi dán đè**: đổi chữ đang bôi đen thành bản dịch ngay tại chỗ |
 | `Ctrl+Alt+X` | **Chụp một vùng màn hình rồi đọc chữ** (OCR) |
 | `Ctrl+Alt+Z` | **Chụp lại đúng vùng vừa khoanh** — đọc phụ đề video, game, tài liệu cuộn: chữ đổi nhưng chỗ không đổi |
 | `Esc` | Đóng popup |
@@ -150,7 +151,7 @@ Thấy vướng thì mở `langscan.py` sửa `DOUBLE_CTRL_SEARCH = False`, lúc
 
 **Di chuyển và chỉnh cỡ popup**: giữ chuột vào chỗ trống ở thanh trên, thanh chọn ngôn ngữ hoặc dòng chữ nhỏ dưới cùng rồi kéo để di chuyển. Kéo góc **◢** ở dưới bên phải để phóng to, thu nhỏ. Cỡ đã chỉnh được nhớ cho các lần sau (lưu ở `data/popup.json`, xoá file này để về cỡ mặc định).
 
-**Dán cả câu thì nó dịch cả câu**, rồi bên dưới vẫn tách ra từng từ để bạn học. Ô nhập cao 2 dòng, Shift+Enter xuống dòng, Enter là dịch.
+**Dán cả câu thì nó dịch cả câu**, popup chỉ hiện bản dịch cho gọn. Muốn xem nghĩa từng từ thì bấm **Xem từng từ** ngay dưới bản dịch. Ô nhập cao 2 dòng, Shift+Enter xuống dòng, Enter là dịch.
 
 ```
 我每天在银行工作，也学习汉语。
@@ -159,6 +160,8 @@ Thấy vướng thì mở `langscan.py` sửa `DOUBLE_CTRL_SEARCH = False`, lúc
 ```
 
 Phần dịch câu **cần mạng** (dùng API dịch máy) và được cache lại. Phần tra từ vẫn offline như cũ. Dịch sang đúng ngôn ngữ bạn chọn ở ô đích — chọn `Việt → Trung` rồi gõ câu tiếng Việt thì ra câu tiếng Trung.
+
+**Dịch rồi dán đè (`Ctrl+Alt+B`):** gõ tiếng Việt trong ô chat hay email, bôi đen rồi bấm phím, chữ đó đổi thành bản dịch ngay tại chỗ. Chọn dịch sang Trung / Anh / Nhật / Hàn ở menu icon khay (mặc định là Anh). Bôi đen chữ nước ngoài thì đổi thành tiếng Việt. Có khóa AI thì dùng AI trước. Không ưng thì `Ctrl+Z`. Nếu bạn chuyển sang cửa sổ khác trong lúc chờ, app không dán mà chép sẵn bản dịch vào clipboard.
 
 **Dịch hay hơn bằng AI (tuỳ chọn):** dịch máy miễn phí đôi khi vẫn hiểu sai ngữ cảnh. Chuột phải icon khay → **Dịch câu bằng AI** → nhập khóa của một hay nhiều dịch vụ, đều có gói miễn phí: Gemini ([aistudio.google.com/apikey](https://aistudio.google.com/apikey)), Groq ([console.groq.com/keys](https://console.groq.com/keys)). Từ đó dòng dịch hiện bản dịch máy trước, vài giây sau thay bằng bản AI (ghi chú *"dịch bởi Gemini"*...), có kèm thuật ngữ chuyên ngành khớp trong câu. App thử Gemini trước, lỗi hay hết lượt thì sang Groq; cả hai đều không được thì giữ bản dịch máy. Khóa lưu ở `data/gemini.json` trên máy bạn; nhập ô trống để xóa. Chỉ áp dụng khi dịch sang tiếng Việt.
 
@@ -231,7 +234,7 @@ Chụp một vùng mất khoảng 2 giây để đọc chữ. Vùng càng nhỏ 
 
 Bật: `install_autostart.bat`, hoặc trả lời `y` ở bước 4 của `setup.bat`, hoặc tick trong menu icon khay. Tắt: `uninstall_autostart.bat`.
 
-Cơ chế: tạo task `LangScan` trong Task Scheduler, chạy lúc đăng nhập với **quyền thường**. App không chạy quyền admin vì file của nó nằm ở thư mục người dùng ghi được; cái giá là **phím tắt không ăn khi bạn đang ở trong app chạy quyền admin**. Lúc bật/tắt Windows hỏi UAC một lần để tạo/xoá task, bấm Yes.
+Cơ chế: tạo task `LangScan` trong Task Scheduler, chạy lúc đăng nhập với **quyền thường**, kể cả khi laptop dùng pin (máy đã bật từ bản cũ: tắt rồi bật lại trong menu khay để áp dụng). App không chạy quyền admin vì file của nó nằm ở thư mục người dùng ghi được; cái giá là **phím tắt không ăn khi bạn đang ở trong app chạy quyền admin**. Lúc bật/tắt Windows hỏi UAC một lần để tạo/xoá task, bấm Yes.
 
 Bản cũ tên `ChineseScan` sẽ tự được gỡ khi bạn cài autostart lần này.
 
@@ -253,7 +256,7 @@ Hai lỗi hay gặp nhất:
 ## Lưu ý
 
 - Cách lấy chữ: app giả lập `Ctrl+C` rồi đọc clipboard, sau đó **trả clipboard về nguyên trạng**. Chỗ nào không copy được (ảnh, PDF scan) thì không tra được — chỗ đó cần OCR.
-- **Riêng tư:** khi dịch cả câu và khi nghe phát âm, chữ bạn bôi đen hoặc chụp được gửi lên dịch vụ ngoài: Bing (nguồn dịch chính), Google và MyMemory nếu Bing lỗi, và Gemini / Groq nếu bạn đã nhập khóa của dịch vụ đó. Bản dịch lưu nguyên văn ở `data/vi_cache.db`, âm thanh ở `data/audio/`. Đừng bấm phím tắt trên mật khẩu hay tài liệu mật; tra từng từ Trung/Anh trong từ điển thì không gửi đi.
+- **Riêng tư:** khi dịch cả câu và khi nghe phát âm, chữ bạn bôi đen hoặc chụp được gửi lên dịch vụ ngoài: Bing (nguồn dịch chính), Google và MyMemory nếu Bing lỗi, và Gemini / Groq nếu bạn đã nhập khóa của dịch vụ đó. Bản dịch lưu nguyên văn ở `data/vi_cache.db`, âm thanh ở `data/audio/`. Đừng bấm phím tắt trên mật khẩu hay tài liệu mật; tra từng từ Trung/Anh **có trong từ điển** thì không gửi đi; từ không có trong từ điển (và mọi từ Nhật/Hàn) thì có, để dịch sang tiếng Việt.
 - Phát âm dùng gTTS (cần mạng), mp3 cache ở `data/audio/`.
 - Tiếng Hàn: kengdic là từ điển cộng đồng, nghĩa tiếng Anh đôi khi cộc lốc hoặc viết hoa lộn xộn. Phần chia động từ (`일해요` → `일하다`) dùng quy tắc đơn giản, không phải bộ phân tích hình thái đầy đủ, nên vài trường hợp hiếm sẽ trượt.
 - Dòng "Hán tự = …" của tiếng Hàn là **nghĩa** của chữ Hán đó, không phải âm Hán–Việt. Ví dụ 每日 hiện "hàng ngày" chứ không phải "mỗi nhật".

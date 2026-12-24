@@ -6,6 +6,7 @@ Moi tu tra ra mot 'Card' - popup chi biet ve Card, khong quan tam ngon ngu nao.
 """
 
 import re
+import unicodedata
 
 ZH, JA, KO, EN = "zh", "ja", "ko", "en"
 
@@ -33,6 +34,19 @@ RE_VI = re.compile("[\u00e0\u00e1\u1ea1\u1ea3\u00e3\u00e2\u1ea7\u1ea5\u1ead\u1ea
                     "\u0111]")
 
 
+# Chu chi tieng Viet co (tieng Anh vay muon va pinyin khong dung): ă đ ĩ ũ ơ ư ạ..ỹ
+RE_VI_SURE = re.compile("[\u0103\u0111\u0129\u0169\u01a1\u01b0\u1ea0-\u1ef9]")
+# Dau chi pinyin co: thanh 1, thanh 3 va moi dang ü co dau
+RE_PINYIN_MARK = re.compile("[\u0101\u0113\u012b\u014d\u016b\u01ce\u011b\u01d0"
+                            "\u01d2\u01d4\u01d6\u01d8\u01da\u01dc]")
+
+
+def strip_tone(text):
+    """'Ngân Hàng' -> 'ngan hang' (bo dau, ha chu thuong)."""
+    text = unicodedata.normalize("NFD", (text or "").lower().replace("đ", "d"))
+    return "".join(ch for ch in text if not unicodedata.combining(ch))
+
+
 # Mot am tiet tieng Viet da bo dau (dau thanh, mu, rau, d -> d):
 # phu am dau (co the khong co) + van + phu am cuoi (co the khong co)
 RE_VI_SYLLABLE = re.compile(
@@ -43,6 +57,21 @@ RE_VI_SYLLABLE = re.compile(
 # Dau hieu CHI tieng Viet co (pinyin khong co): phu am cuoi c/t/p/m/ch/nh,
 # phu am dau ph/th/tr/kh/nh/ng/gh/v, van oi/ay/uoi/ieu...
 RE_VI_ONLY = re.compile(r"^(ngh|ng|nh|gh|kh|ph|th|tr|v)|(ch|nh|[ctpm])$|oi|ay|uoi|uou")
+
+
+def is_vietnamese(text):
+    """Chu co dau nay co phai tieng Viet khong? 'café', 'Pokémon', 'yín háng'
+    cung co é, á, í nen phai xet ca tu, khong chi xet mot chu cai.
+    shortcut: tu vay muon trung am tiet Viet ('à la carte', 'São') van bi coi la
+    tieng Viet, xet them ti le tu tieng Anh trong cau khi can."""
+    low = (text or "").lower()
+    if RE_VI_SURE.search(low):
+        return True
+    if RE_PINYIN_MARK.search(low):
+        return False
+    marked = [t for t in re.findall(r"[^\W\d_]+", low) if RE_VI.search(t)]
+    good = sum(1 for t in marked if RE_VI_SYLLABLE.match(strip_tone(t)))
+    return good * 2 > len(marked)
 
 
 def vietnamese_plain_tokens(text):
@@ -181,7 +210,8 @@ class Analyzer(object):
         if not cjk:
             t = re.sub(r" +([,.;:!?)\]])", r"\1", t)
             t = re.sub(r"([,;])(?=[^\W\d_])", r"\1 ", t)
-            t = re.sub(r"(?<=[a-zà-ỹ])([.!?])(?=[A-ZÀ-Ỹ])", r"\1 ", t)
+            # 'glued.Next', 'end.I am' tach; 'System.IO', 'Node.JS' giu nguyen
+            t = re.sub(r"(?<=[a-zà-ỹ])([.!?])(?=[A-ZÀ-Ỹ](?:[a-zà-ỹ]|\s))", r"\1 ", t)
         t = "\n".join(l.strip() for l in t.split("\n")).strip()
         if lang in (EN, "vi") or not cjk:
             t = self.calm_caps(t)
@@ -236,6 +266,10 @@ class Analyzer(object):
                 pass
         return hits
 
+    def glossary(self, text, lang, target):
+        """[(thuat ngu, nghia dung)] gui kem cho AI."""
+        return [(s, good[0]) for s, good, _d in self._glossary_hits(text, lang, target) if good]
+
     def enforce_terms(self, text, lang, translated, target, translate_fn):
         """Ban dich may dich sai thuat ngu ('offline' -> 'ngoai tuyen') thi dich
         lai, thay thuat ngu do bang ma giu cho (ZQ0) roi dien nghia dung vao.
@@ -283,9 +317,9 @@ class Analyzer(object):
         if not fills:
             return translated
         out = translate_fn(masked)
-        if not out or not all(ph in out for ph, _g in fills):
+        if not out or not all(re.search(ph + r"(?!\d)", out) for ph, _g in fills):
             return translated                  # ma giu cho bi mat: giu ban cu
-        for ph, good in fills:
+        for ph, good in reversed(fills):       # ZQ10 truoc ZQ1, khong thi ZQ1 an mat dau ZQ10
             if target == "vi" and good.split(" ")[0].lower() in ("không", "đang", "đã", "bị"):
                 # 'is offline' -> 'la ZQ0' -> 'la khong ket noi mang': bo 'la' thua
                 out = re.sub(r"\b[Ll]à\s+" + ph, ph, out)
@@ -320,10 +354,7 @@ class Analyzer(object):
             if vietnamese:               # cau tieng Viet: am tiet Viet thi ha thuong
                 if w in ("AI", "IT", "TV", "PC", "OK", "CEO", "USB", "GPS", "VIP"):
                     return w             # viet tat trung am tiet Viet (ai = nguoi nao)
-                import unicodedata
-                plain = "".join(c for c in unicodedata.normalize("NFD", low.replace("đ", "d"))
-                                if not unicodedata.combining(c))
-                return low if RE_VI_SYLLABLE.match(plain) else w   # TNHH, ABC giu
+                return low if RE_VI_SYLLABLE.match(strip_tone(w)) else w   # TNHH, ABC giu
             return low if low in common else w                    # AI, NASA giu
         out = re.sub(r"[^\W\d_]+", word, text)
         # viet hoa dau cau
@@ -449,6 +480,17 @@ class Analyzer(object):
                     if token[i:j] in syl:
                         ok[j] = True
         return ok[len(token)]
+
+    def marked_pinyin(self, text):
+        """'yín háng', 'nǐ hǎo': pinyin go co dau thanh (moi tu deu la pinyin)."""
+        import reverse
+        toks = re.findall(r"[^\W\d_]+", (text or "").lower())
+        flat = [reverse.flat_pinyin(t) for t in toks]
+        if flat == toks or not all(self._is_pinyin(f.replace("v", "u")) for f in flat):
+            return False
+        # 'résumé' cung cat duoc thanh re-su-me: tu tieng Anh du dai thi thoi
+        return bool(RE_PINYIN_MARK.search(" ".join(toks))) or not any(
+            len(t) >= 5 and self.en().lookup(strip_tone(t)) for t in toks)
 
     def vietnamese_plain(self, text):
         """Chu Latin nay co phai tieng Viet go khong dau khong?
