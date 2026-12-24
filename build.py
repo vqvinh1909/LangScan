@@ -39,6 +39,9 @@ COLLECT_ALL = ["jieba", "janome", "jamdict", "puchikarui", "chirptext",
                "rapidocr_onnxruntime", "onnxruntime", "gtts", "pystray", "winrt",
                "ctranslate2", "sentencepiece"]   # dich offline (mo hinh tai sau)
 HIDDEN = ["pystray._win32", "PIL._tkinter_finder"]
+# ctranslate2 / onnxruntime chi can may goi nay de CHUYEN DOI mo hinh. May build co
+# cai san thi PyInstaller cuon theo, file cai dat tu 226MB phinh len 399MB
+EXCLUDE = ["torch", "transformers", "tensorflow", "sympy", "duckdb", "av"]
 INNO_CANDIDATES = [
     os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
                  "Inno Setup 6", "ISCC.exe"),
@@ -75,6 +78,8 @@ def pyinstaller():
             print("    (bo qua {} - chua cai)".format(mod))
     for mod in HIDDEN:
         args += ["--hidden-import", mod]
+    for mod in EXCLUDE:
+        args += ["--exclude-module", mod]
     args.append(os.path.join(ROOT, "langscan.py"))
     print("> PyInstaller ...")
     subprocess.check_call(args, cwd=ROOT)
